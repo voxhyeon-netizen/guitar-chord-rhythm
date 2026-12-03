@@ -18,6 +18,7 @@
     theme: 'dark',           // dark = 어두운 화면 / bright = 밝은 화면(빔프로젝터)
     showDiagram: true,
     countInBeats: 4,
+    songRate: 1,            // 노래 속도 (0.6 ~ 1.5) — 음정은 그대로
     keyGood: 'KeyX',
     keySoso: 'KeyZ',
     keyMiss: 'KeyC',

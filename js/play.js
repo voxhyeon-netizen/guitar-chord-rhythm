@@ -103,7 +103,13 @@
     el.resume.addEventListener('click', function () { if (paused) togglePause(); });
     el.restart.addEventListener('click', restart);
     el.quit.addEventListener('click', quit);
-    el.rate.addEventListener('change', function () { GAudio.setRate(parseFloat(el.rate.value)); });
+    el.rate.addEventListener('change', function () {
+      const r = parseFloat(el.rate.value) || 1;
+      GAudio.setRate(r);
+      const cur = GStore.getSettings();   // 다음 곡에도 이어지게 기억합니다
+      cur.songRate = r;
+      GStore.saveSettings(cur);
+    });
     el.scroll.addEventListener('input', function () {
       settings.scrollSec = parseFloat(el.scroll.value);
       GStore.saveSettings(settings);
@@ -127,6 +133,7 @@
     el.bar.classList.toggle('auto-good',
       settings.judgeMode === 'autoGood' && settings.inputMode !== 'mic');
     el.scroll.value = settings.scrollSec;
+    GAudio.setRate(parseFloat(settings.songRate) || 1);
     el.rate.value = String(GAudio.getRate());
     finished = false;
     paused = false;

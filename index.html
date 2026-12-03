@@ -11,8 +11,8 @@
   <title>쿵치타치 — 수업용</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=39" />
-  <script src="js/access-config.js?v=39"></script>
+  <link rel="stylesheet" href="css/style.css?v=40" />
+  <script src="js/access-config.js?v=40"></script>
   <script>
     /* 저장된 화면 밝기를 먼저 적용합니다 (깜빡임 방지) */
     (function () {
@@ -157,6 +157,9 @@
         <option value="0.75">0.75x</option>
         <option value="0.9">0.9x</option>
         <option value="1" selected>1.0x</option>
+        <option value="1.1">1.1x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
       </select>
     </label>
     <label class="ed-field">확대
@@ -282,6 +285,9 @@
             <option value="0.75">0.75x</option>
             <option value="0.9">0.9x</option>
             <option value="1" selected>1.0x</option>
+            <option value="1.1">1.1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
           </select>
         </label>
         <label class="ed-field">낙하 속도
@@ -396,6 +402,20 @@
       <div><label class="ed-check"><input type="checkbox" id="setDiagram" /> 사용</label></div>
     </div>
     <div class="set-row">
+      <label>노래 속도 <small>느리게 연습하거나, 익숙해지면 빠르게. 음정은 그대로예요</small></label>
+      <div>
+        <select id="setRate">
+          <option value="0.6">0.6x 아주 천천히</option>
+          <option value="0.75">0.75x 천천히</option>
+          <option value="0.9">0.9x 조금 천천히</option>
+          <option value="1">1.0x 원래 속도</option>
+          <option value="1.1">1.1x 조금 빠르게</option>
+          <option value="1.25">1.25x 빠르게</option>
+          <option value="1.5">1.5x 아주 빠르게</option>
+        </select>
+      </div>
+    </div>
+    <div class="set-row">
       <label>시작 카운트 <small>연주 시작 전 딱딱딱</small></label>
       <div><input type="number" id="setCountIn" min="0" max="8" step="1" /> 박</div>
     </div>
@@ -409,14 +429,14 @@
 <div class="toast" id="toast"></div>
 
 <!-- 파일을 고친 뒤 아이패드에 반영이 안 되면 아래 v= 숫자를 올리세요 -->
-<script src="js/gate.js?v=39"></script>
-<script src="js/chords.js?v=39"></script>
-<script src="js/strum.js?v=39"></script>
-<script src="js/storage.js?v=39"></script>
-<script src="js/audio.js?v=39"></script>
-<script src="js/editor.js?v=39"></script>
-<script src="js/mic.js?v=39"></script>
-<script src="js/play.js?v=39"></script>
-<script src="js/main.js?v=39"></script>
+<script src="js/gate.js?v=40"></script>
+<script src="js/chords.js?v=40"></script>
+<script src="js/strum.js?v=40"></script>
+<script src="js/storage.js?v=40"></script>
+<script src="js/audio.js?v=40"></script>
+<script src="js/editor.js?v=40"></script>
+<script src="js/mic.js?v=40"></script>
+<script src="js/play.js?v=40"></script>
+<script src="js/main.js?v=40"></script>
 </body>
 </html>

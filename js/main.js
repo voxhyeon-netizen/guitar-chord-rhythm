@@ -660,6 +660,16 @@
         : '소리가 제때 났는지만 봅니다.');
     });
 
+    const rateSel = $('setRate');
+    rateSel.addEventListener('change', function () {
+      const cur = GStore.getSettings();
+      cur.songRate = parseFloat(rateSel.value) || 1;
+      GStore.saveSettings(cur);
+      GAudio.setRate(cur.songRate);
+      toast(cur.songRate === 1 ? '원래 속도로 둡니다.'
+        : (cur.songRate < 1 ? cur.songRate + '배로 천천히 틀어요.' : cur.songRate + '배로 빠르게 틀어요.'));
+    });
+
     const levelAuto = $('setLevelAuto');
     levelAuto.addEventListener('change', function () {
       const cur = GStore.getSettings();
@@ -802,6 +812,7 @@
     if (amRow) amRow.style.display = (!mic && s.judgeMode === 'manual') ? '' : 'none';
     $('setDiagram').checked = !!s.showDiagram;
     $('setCountIn').value = s.countInBeats;
+    $('setRate').value = String(s.songRate || 1);
 
     const cur = GStore.currentPreset();
     Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (b) {
