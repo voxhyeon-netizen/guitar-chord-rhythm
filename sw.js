@@ -1,5 +1,5 @@
 /* 오프라인 캐시 — 한 번 열어두면 인터넷 없이도 연주할 수 있습니다. */
-const SHELL = 'gchord-shell-v41';
+const SHELL = 'gchord-shell-v42';
 const MEDIA = 'gchord-media-v2';   // v1 에 잘못 저장된 음원이 있어 새로 시작합니다
 const SHELL_FILES = [
   './',
