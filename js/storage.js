@@ -348,6 +348,82 @@
     }).then(readResult);
   }
 
+  /* ---------- 곡 한 개 = 파일 한 개 ----------
+     채보와 음원을 한 파일에 담아 주고받습니다.
+     기타판 ↔ 우쿨렐레판, USB, 에어드랍, 다른 맥 — 모두 같은 방법입니다. */
+  const PKG_FORMAT = 'kchi-song-v1';
+
+  function songPackage(song) {
+    const pkg = {
+      format: PKG_FORMAT,
+      madeWith: (global.GAPP && global.GAPP.name) || '쿵치타치',
+      savedAt: new Date().toISOString().slice(0, 10),
+      title: song.title || '',
+      bpm: song.bpm, offset: song.offset, beatsPerBar: song.beatsPerBar,
+      snap: song.snap, duration: song.duration,
+      strum: song.strum, strumChanges: song.strumChanges,
+      notes: song.notes || [],
+      charts: song.charts || null,
+    };
+    const url = audioUrl(song);
+    if (!url) return Promise.resolve(pkg);
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('음원을 찾지 못했어요');
+      return r.blob();
+    }).then(function (blob) {
+      return new Promise(function (res, rej) {
+        const fr = new FileReader();
+        fr.onload = function () {
+          const s2 = String(fr.result);
+          pkg.audio = {
+            name: song.audio,
+            type: blob.type || 'audio/mpeg',
+            data: s2.slice(s2.indexOf(',') + 1),
+          };
+          res(pkg);
+        };
+        fr.onerror = function () { rej(new Error('음원을 읽지 못했어요')); };
+        fr.readAsDataURL(blob);
+      });
+    });
+  }
+
+  function isPackage(d) { return !!(d && d.format === PKG_FORMAT); }
+
+  function importPackage(pkg) {
+    if (!isPackage(pkg)) return Promise.reject(new Error('곡 파일이 아니에요'));
+    const id = newId();
+    const song = {
+      id: id,
+      title: pkg.title || '가져온 곡',
+      bpm: pkg.bpm || 90,
+      offset: pkg.offset || 0,
+      beatsPerBar: pkg.beatsPerBar || 4,
+      snap: pkg.snap || '1',
+      duration: pkg.duration || 0,
+      strum: pkg.strum,
+      strumChanges: pkg.strumChanges,
+      notes: pkg.notes || [],
+    };
+    if (pkg.charts && typeof pkg.charts === 'object') song.charts = pkg.charts;
+
+    let step = Promise.resolve();
+    if (pkg.audio && pkg.audio.data) {
+      let bytes;
+      try {
+        const bin = atob(pkg.audio.data);
+        bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      } catch (e) {
+        return Promise.reject(new Error('음원이 깨져 있어요'));
+      }
+      const ext = ((pkg.audio.name || '').split('.').pop() || 'mp3').toLowerCase();
+      const file = new File([bytes], id + '.' + ext, { type: pkg.audio.type || 'audio/mpeg' });
+      step = uploadAudio(id, file).then(function (r) { song.audio = r.audio; });
+    }
+    return step.then(function () { return saveSong(song); });
+  }
+
   function deleteSong(id) {
     return postJson('api/delete', { id: id }).then(function () {
       songs = songs.filter(function (s) { return s.id !== id; });
@@ -379,6 +455,7 @@
     newId: newId,
     ping: ping,
     canWrite: canWrite,
+    songPackage: songPackage, importPackage: importPackage, isPackage: isPackage,
     saveSong: saveSong,
     uploadAudio: uploadAudio,
     deleteSong: deleteSong,

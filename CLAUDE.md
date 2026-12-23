@@ -2,7 +2,8 @@
 
 > **이 폴더는 기타판입니다.** 우쿨렐레판은 `~/Desktop/쿵치타치 우쿨렐레` 에 있고,
 > **두 폴더의 코드는 `js/app-config.js` 한 파일만 빼고 똑같아야 합니다.**
-> 한쪽을 고쳤으면 다른 쪽에도 같은 파일을 복사하세요 (app-config.js, songs/, 서버 포트 제외).
+> 한쪽을 고쳤으면 **`양쪽맞추기.command`** 를 누르면 공통 파일이 복사됩니다
+> (app-config.js, songs/, serve.py, 웹에올리기.command 는 그대로 둡니다).
 > 서버 포트: 기타 8799 · 우쿨렐레 8800. 저장소도 각각 guitar-chord-rhythm / ukulele-chord-rhythm.
 
 > 이 파일은 Claude가 이 폴더에서 작업을 시작할 때 자동으로 읽습니다.

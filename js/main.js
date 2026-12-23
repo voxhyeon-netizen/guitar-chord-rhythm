@@ -338,6 +338,7 @@
       btns.className = 'sc-btns';
       if (rw) {
         btns.appendChild(mkBtn('채보 수정', 'btn btn-secondary', function () { openEditor(song); }));
+        btns.appendChild(mkBtn('내보내기', 'btn btn-back btn-sm2', function () { exportSong(song); }));
         btns.appendChild(mkBtn('삭제', 'btn btn-back btn-sm2', function () {
           if (!confirm('"' + song.title + '"을 폴더에서 삭제할까요?')) return;
           GStore.deleteSong(song.id).then(function () {
@@ -370,6 +371,24 @@
     const m = Math.floor(sec / 60);
     const s = Math.round(sec - m * 60);
     return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  /* 곡 하나를 파일 하나로 내보냅니다 (채보 + 음원) */
+  function exportSong(song) {
+    toast('곡을 꾸리는 중이에요…');
+    GStore.songPackage(song).then(function (pkg) {
+      const blob = new Blob([JSON.stringify(pkg)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (song.title || '곡').replace(/[\\/:*?"<>|]/g, '_') + ' (쿵치타치 곡).json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      toast('내보냈어요. 이 파일 하나만 보내면 됩니다.');
+    }).catch(function (err) {
+      toast('내보내지 못했어요: ' + (err && err.message ? err.message : '알 수 없는 문제'));
+    });
   }
 
   /* ---------- audio ---------- */
@@ -494,7 +513,18 @@
         toast('JSON을 읽을 수 없어요.');
         return;
       }
-      if (!data || !Array.isArray(data.notes)) { toast('채보 파일 형식이 아니에요.'); return; }
+      /* 곡 파일(채보 + 음원)이면 그대로 들여옵니다 */
+      if (GStore.isPackage(data)) {
+        toast('곡을 들여오는 중이에요…');
+        GStore.importPackage(data).then(function (saved) {
+          renderList();
+          toast('"' + (saved.title || '곡') + '" 을 가져왔어요.');
+        }).catch(function (err) {
+          toast('가져오지 못했어요: ' + (err && err.message ? err.message : '알 수 없는 문제'));
+        });
+        return;
+      }
+      if (!data || !Array.isArray(data.notes)) { toast('곡 파일이 아니에요.'); return; }
       const song = {
         id: GStore.newId(),
         title: data.title || file.name.replace(/\.[^.]+$/, ''),
