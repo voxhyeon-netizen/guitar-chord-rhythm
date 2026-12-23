@@ -68,6 +68,7 @@
     document.addEventListener('keydown', onResultKey);
 
     applyTheme(GStore.getSettings().theme);
+    applyAppName();
     showVersion();
     updateHomeSub();
     unlockAudioOnFirstTouch();
@@ -753,6 +754,18 @@
     if (!GMic.isRunning()) return;
     $('setMicMeterFill').style.width = Math.round(GMic.level() * 100) + '%';
     micTestRaf = requestAnimationFrame(micTestLoop);
+  }
+
+  /* 앱 이름·악기는 js/app-config.js 한 곳에서 옵니다.
+     기타판과 우쿨렐레판의 나머지 코드를 똑같이 두기 위해서입니다. */
+  function applyAppName() {
+    const app = global.GAPP || {};
+    const name = app.name || '쿵치타치';
+    const icon = app.instrument === 'ukulele' ? '🪕' : '🎸';
+    document.title = name + ' — 수업용';
+    const m = $('metaAppTitle'); if (m) m.setAttribute('content', name);
+    const g = $('gateTitle'); if (g) g.textContent = name;
+    const h = $('homeTitle'); if (h) h.textContent = icon + ' ' + name;
   }
 
   /* 지금 어느 버전을 보고 있는지 — '고친 게 아이패드에 들어왔나' 를 눈으로 확인하는 곳 */

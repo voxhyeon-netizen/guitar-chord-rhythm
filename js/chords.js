@@ -1,7 +1,8 @@
-/* Guitar chord shapes + SVG diagram renderer.
-   frets: low E -> high e. -1 = muted, 0 = open. */
+/* 코드 운지 데이터 + 운지 그림(SVG).
+   frets: 굵은 줄 → 가는 줄 순서. -1 = 치지 않음, 0 = 빈 줄.
+   악기는 js/app-config.js 의 GAPP.instrument 로 정합니다 ('guitar' | 'ukulele'). */
 (function (global) {
-  const CHORDS = {
+  const GUITAR = {
     C:       { frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0] },
     G:       { frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3] },
     D:       { frets: [-1, -1, 0, 2, 3, 2], fingers: [0, 0, 0, 1, 3, 2] },
@@ -31,6 +32,45 @@
     'F(쉬움)': { frets: [-1, -1, 3, 2, 1, 1], fingers: [0, 0, 3, 2, 1, 1] },
     'G(쉬움)': { frets: [-1, -1, 0, 0, 0, 3], fingers: [0, 0, 0, 0, 0, 3] },
   };
+
+  /* 우쿨렐레 — 줄 순서 G C E A (4줄) */
+  const UKULELE = {
+    C:       { frets: [0, 0, 0, 3], fingers: [0, 0, 0, 3] },
+    G:       { frets: [0, 2, 3, 2], fingers: [0, 1, 3, 2] },
+    D:       { frets: [2, 2, 2, 0], fingers: [1, 2, 3, 0] },
+    A:       { frets: [2, 1, 0, 0], fingers: [2, 1, 0, 0] },
+    E:       { frets: [4, 4, 4, 2], fingers: [3, 3, 3, 1], barre: 4 },
+    F:       { frets: [2, 0, 1, 0], fingers: [2, 0, 1, 0] },
+    Am:      { frets: [2, 0, 0, 0], fingers: [2, 0, 0, 0] },
+    Em:      { frets: [0, 4, 3, 2], fingers: [0, 3, 2, 1] },
+    Dm:      { frets: [2, 2, 1, 0], fingers: [2, 3, 1, 0] },
+    Bm:      { frets: [4, 2, 2, 2], fingers: [3, 1, 1, 1], barre: 2 },
+    'F#m':   { frets: [2, 1, 2, 0], fingers: [3, 1, 2, 0] },
+    Cm:      { frets: [0, 3, 3, 3], fingers: [0, 1, 1, 1], barre: 3 },
+    Gm:      { frets: [0, 2, 3, 1], fingers: [0, 2, 3, 1] },
+    G7:      { frets: [0, 2, 1, 2], fingers: [0, 2, 1, 3] },
+    C7:      { frets: [0, 0, 0, 1], fingers: [0, 0, 0, 1] },
+    D7:      { frets: [2, 2, 2, 3], fingers: [1, 1, 1, 3], barre: 2 },
+    A7:      { frets: [0, 1, 0, 0], fingers: [0, 1, 0, 0] },
+    E7:      { frets: [1, 2, 0, 2], fingers: [1, 2, 0, 3] },
+    B7:      { frets: [2, 3, 2, 2], fingers: [1, 3, 1, 1], barre: 2 },
+    Am7:     { frets: [0, 0, 0, 0], fingers: [0, 0, 0, 0] },
+    Dm7:     { frets: [2, 2, 1, 3], fingers: [2, 3, 1, 4] },
+    Em7:     { frets: [0, 2, 0, 2], fingers: [0, 1, 0, 2] },
+    Fmaj7:   { frets: [2, 4, 1, 3], fingers: [2, 4, 1, 3] },
+    Cadd9:   { frets: [0, 2, 0, 3], fingers: [0, 1, 0, 3] },
+    Asus4:   { frets: [2, 2, 0, 0], fingers: [1, 2, 0, 0] },
+    Dsus4:   { frets: [0, 2, 3, 3], fingers: [0, 1, 2, 3] },
+    /* 기타에서 쓰던 '쉬움' 이름 — 우쿨렐레에서는 원래 코드와 같습니다 (채보를 그대로 쓰려고) */
+    'F(쉬움)': { frets: [2, 0, 1, 0], fingers: [2, 0, 1, 0] },
+    'G(쉬움)': { frets: [0, 2, 3, 2], fingers: [0, 1, 3, 2] },
+  };
+
+  function isUku() {
+    return !!(global.GAPP && global.GAPP.instrument === 'ukulele');
+  }
+  function table() { return isUku() ? UKULELE : GUITAR; }
+  function stringCount() { return isUku() ? 4 : 6; }
 
   /* Palette order for the editor. */
   const PALETTE = [
@@ -119,11 +159,12 @@
   }
 
   function shape(name) {
-    return CHORDS[name] || null;
+    return table()[name] || null;
   }
 
   function names() {
-    return PALETTE.filter(function (n) { return CHORDS[n]; });
+    const t = table();
+    return PALETTE.filter(function (n) { return t[n]; });
   }
 
   /* Render a chord box as an SVG string. */
@@ -135,7 +176,7 @@
     const headH = showName ? 26 : 4;
     const padX = 12;
     const gridW = W - padX * 2;
-    const strings = 6;
+    const strings = stringCount();
     const fretRows = 4;
     const cell = gridW / (strings - 1);
     const rowH = cell * 1.05;
@@ -221,6 +262,8 @@
 
   global.GChords = {
     shape: shape, names: names, colorOf: colorOf, diagramSvg: diagramSvg,
-    distinctColors: distinctColors, all: CHORDS,
+    distinctColors: distinctColors, all: GUITAR, ukulele: UKULELE,
+    instrument: function () { return isUku() ? 'ukulele' : 'guitar'; },
+    stringCount: stringCount,
   };
 })(window);
