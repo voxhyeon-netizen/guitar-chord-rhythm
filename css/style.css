@@ -807,3 +807,13 @@ html.bright #screen-play .judge-line.pulse::before { animation: linePulseStrongB
   30%  { transform: scaleY(4.5); background: var(--beat, #ffa502); box-shadow: 0 0 34px var(--beat, #ffa502); }
   100% { transform: scaleY(1); background: #15203a; }
 }
+
+/* 이 기기에만 담아둔 곡 표시 (아이패드에서 가져온 곡) */
+.sc-local {
+  background: rgba(96, 165, 250, .18);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, .35);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-weight: 700;
+}

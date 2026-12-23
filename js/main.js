@@ -77,6 +77,11 @@
     wireSettings();
     show('home');
 
+    /* 아이패드가 '안 쓴 지 오래됐다'며 담아둔 곡을 지우지 않도록 부탁해 둡니다 */
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persisted().then(function (ok) { if (!ok) navigator.storage.persist(); }).catch(function () {});
+    }
+
     GStore.ping().then(function () { return GStore.loadLibrary(); }).then(function () {
       renderList();
       updateMode();
@@ -260,7 +265,7 @@
     const rw = GStore.canWrite();
     el.mode.classList.toggle('hidden', rw);
     el.addSong.classList.toggle('hidden', !rw);
-    el.importChart.classList.toggle('hidden', !rw);
+    el.importChart.classList.remove('hidden');   /* 아이패드에서도 곡을 받을 수 있습니다 */
     el.guide.classList.toggle('hidden', !rw);   // 사용법은 맥에서 채보할 때만 필요
   }
 
@@ -277,7 +282,7 @@
       d.className = 'empty-note';
       d.innerHTML = rw
         ? '아직 곡이 없어요.<br><b>＋ 새 곡 추가</b>를 눌러 mp3를 고르고,<br>채보 화면에서 코드를 찍어보세요.'
-        : '이 기기에는 곡이 없어요.<br>맥에서 곡을 만든 뒤 <b>폴더를 통째로</b> 옮기거나 웹에 올려주세요.';
+        : '이 기기에는 곡이 없어요.<br><b>곡 가져오기</b>를 눌러 맥에서 내보낸 <b>곡 파일</b>을 고르면<br>이 기기에 담깁니다.';
       el.list.appendChild(d);
       return;
     }
@@ -297,6 +302,7 @@
         '<span>' + fmtDur(song.duration || 0) + '</span>' +
         '<span>BPM ' + (song.bpm || '-') + '</span>' +
         (song.audio ? '' : '<span class="warn">mp3 없음</span>') +
+        (song.local ? '<span class="sc-local">이 기기에 담김</span>' : '') +
         '</div>';
       const chipRow = document.createElement('div');
       chipRow.className = 'sc-chords';
@@ -336,11 +342,11 @@
 
       const btns = document.createElement('div');
       btns.className = 'sc-btns';
-      if (rw) {
-        btns.appendChild(mkBtn('채보 수정', 'btn btn-secondary', function () { openEditor(song); }));
+      if (rw || song.local) {
+        if (rw) btns.appendChild(mkBtn('채보 수정', 'btn btn-secondary', function () { openEditor(song); }));
         btns.appendChild(mkBtn('내보내기', 'btn btn-back btn-sm2', function () { exportSong(song); }));
         btns.appendChild(mkBtn('삭제', 'btn btn-back btn-sm2', function () {
-          if (!confirm('"' + song.title + '"을 폴더에서 삭제할까요?')) return;
+          if (!confirm('"' + song.title + '"을 ' + (song.local ? '이 기기에서' : '폴더에서') + ' 삭제할까요?')) return;
           GStore.deleteSong(song.id).then(function () {
             if (loadedAudioId === song.id) loadedAudioId = null;
             renderList();

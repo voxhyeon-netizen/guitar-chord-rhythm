@@ -1,21 +1,21 @@
 /* 오프라인 캐시 — 한 번 열어두면 인터넷 없이도 연주할 수 있습니다. */
-const SHELL = 'gchord-shell-v44';
+const SHELL = 'gchord-shell-v45';
 const MEDIA = 'gchord-media-v2';   // v1 에 잘못 저장된 음원이 있어 새로 시작합니다
 const SHELL_FILES = [
   './',
   'index.html',
-  'css/style.css?v=44',
-  'js/app-config.js?v=44',
-  'js/access-config.js?v=44',
-  'js/gate.js?v=44',
-  'js/chords.js?v=44',
-  'js/strum.js?v=44',
-  'js/storage.js?v=44',
-  'js/audio.js?v=44',
-  'js/editor.js?v=44',
-  'js/mic.js?v=44',
-  'js/play.js?v=44',
-  'js/main.js?v=44',
+  'css/style.css?v=45',
+  'js/app-config.js?v=45',
+  'js/access-config.js?v=45',
+  'js/gate.js?v=45',
+  'js/chords.js?v=45',
+  'js/strum.js?v=45',
+  'js/storage.js?v=45',
+  'js/audio.js?v=45',
+  'js/editor.js?v=45',
+  'js/mic.js?v=45',
+  'js/play.js?v=45',
+  'js/main.js?v=45',
 ];
 
 self.addEventListener('install', function (e) {

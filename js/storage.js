@@ -148,7 +148,7 @@
       .catch(function () { return { songs: [] }; })
       .then(function (data) {
         songs = (data && Array.isArray(data.songs) ? data.songs : []).map(normalize);
-        return songs;
+        return loadLocal().then(function () { return list(); });
       });
   }
 
@@ -282,14 +282,16 @@
     };
   }
 
-  function list() { return songs.slice(); }
+  function list() { return songs.concat(localSongs); }
 
   function getSong(id) {
-    return songs.filter(function (s) { return s.id === id; })[0] || null;
+    return list().filter(function (s) { return s.id === id; })[0] || null;
   }
 
   function audioUrl(song) {
-    if (!song || !song.audio) return null;
+    if (!song) return null;
+    if (song.local) return blobUrls[song.id] || null;
+    if (!song.audio) return null;
     /* 꼬리표(?v=)를 붙이지 않습니다.
        아이패드에서 꼬리표가 붙은 주소로 받으면 곡 길이를 0으로 읽는 일이 있었습니다.
        파일 이름이 곡마다 다르므로 꼬리표 없이도 섞이지 않습니다. */
@@ -346,6 +348,72 @@
       headers: { 'Content-Type': 'application/octet-stream' },
       body: file,
     }).then(readResult);
+  }
+
+  /* ---------- 이 기기에만 담아두는 곡 (아이패드용) ----------
+     아이패드는 songs/ 폴더에 파일을 쓸 수 없습니다. 그래서 가져온 곡을
+     브라우저 안(IndexedDB)에 담아둡니다. 맥에서는 쓰지 않습니다 — 거기선 진짜 파일로 저장합니다. */
+  const DB_NAME = 'kchi-songs';
+  const DB_STORE = 'songs';
+  let dbp = null;
+  let localSongs = [];
+  const blobUrls = {};
+
+  function db() {
+    if (dbp) return dbp;
+    dbp = new Promise(function (res, rej) {
+      if (!global.indexedDB) { rej(new Error('이 브라우저는 기기 보관함을 쓸 수 없어요')); return; }
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains(DB_STORE)) req.result.createObjectStore(DB_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error || new Error('기기 보관함을 열지 못했어요')); };
+    });
+    return dbp;
+  }
+
+  function dbRun(mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        const tx = d.transaction(DB_STORE, mode);
+        const store = tx.objectStore(DB_STORE);
+        let out;
+        try { out = fn(store); } catch (e) { rej(e); return; }
+        tx.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); };
+        tx.onerror = function () { rej(tx.error || new Error('기기 보관함 오류')); };
+      });
+    });
+  }
+
+  function loadLocal() {
+    if (!global.indexedDB) { localSongs = []; return Promise.resolve([]); }
+    return dbRun('readonly', function (st) { return st.getAll(); })
+      .then(function (rows) {
+        localSongs = (rows || []).map(function (row) {
+          const sg = normalize(row.song);
+          sg.local = true;
+          if (row.audio) {
+            if (blobUrls[sg.id]) URL.revokeObjectURL(blobUrls[sg.id]);
+            blobUrls[sg.id] = URL.createObjectURL(row.audio);
+          }
+          return sg;
+        });
+        return localSongs;
+      })
+      .catch(function () { localSongs = []; return []; });
+  }
+
+  function saveLocal(song, audioBlob) {
+    const clean = normalize(song);
+    return dbRun('readwrite', function (st) { st.put({ id: clean.id, song: clean, audio: audioBlob || null }); })
+      .then(function () { return loadLocal(); })
+      .then(function () { return getSong(clean.id) || clean; });
+  }
+
+  function deleteLocal(id) {
+    if (blobUrls[id]) { URL.revokeObjectURL(blobUrls[id]); delete blobUrls[id]; }
+    return dbRun('readwrite', function (st) { st.delete(id); }).then(loadLocal);
   }
 
   /* ---------- 곡 한 개 = 파일 한 개 ----------
@@ -407,6 +475,23 @@
     };
     if (pkg.charts && typeof pkg.charts === 'object') song.charts = pkg.charts;
 
+    /* 맥(서버가 있는 곳)은 진짜 파일로, 아이패드는 기기 보관함으로 */
+    if (!canWrite()) {
+      let blob = null;
+      if (pkg.audio && pkg.audio.data) {
+        try {
+          const bin2 = atob(pkg.audio.data);
+          const buf2 = new Uint8Array(bin2.length);
+          for (let i = 0; i < bin2.length; i++) buf2[i] = bin2.charCodeAt(i);
+          blob = new Blob([buf2], { type: pkg.audio.type || 'audio/mpeg' });
+        } catch (e) {
+          return Promise.reject(new Error('음원이 깨져 있어요'));
+        }
+      }
+      song.audio = pkg.audio ? (pkg.audio.name || '') : '';
+      return saveLocal(song, blob);
+    }
+
     let step = Promise.resolve();
     if (pkg.audio && pkg.audio.data) {
       let bytes;
@@ -425,6 +510,8 @@
   }
 
   function deleteSong(id) {
+    const sg = getSong(id);
+    if (sg && sg.local) return deleteLocal(id);
     return postJson('api/delete', { id: id }).then(function () {
       songs = songs.filter(function (s) { return s.id !== id; });
     });
@@ -456,6 +543,7 @@
     ping: ping,
     canWrite: canWrite,
     songPackage: songPackage, importPackage: importPackage, isPackage: isPackage,
+    hasLocal: function () { return localSongs.length > 0; },
     saveSong: saveSong,
     uploadAudio: uploadAudio,
     deleteSong: deleteSong,
